@@ -1,7 +1,14 @@
 {
   // Doit porter exactement le nom du projet dans Cloudflare.
   "name": "a-ciel-ouvert",
+  "main": "serveur/index.js",
   "compatibility_date": "2026-12-01",
   // Site prêt à servir, produit par : python3 web/fabrique.py
-  "assets": { "directory": "./web/site" }
+  "assets": { "directory": "./web/site", "binding": "ASSETS" },
+  // Scores partagés et notifications (voir serveur/)
+  "durable_objects": { "bindings": [
+    { "name": "GROUPES", "class_name": "Groupe" },
+    { "name": "CLES", "class_name": "Cles" }
+  ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Groupe", "Cles"] } ]
 }

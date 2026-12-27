@@ -7,3 +7,8 @@ self.addEventListener("fetch",e=>{
   const r=e.request;if(r.method!="GET"||new URL(r.url).origin!=location.origin)return;
   e.respondWith(caches.open(VERSION).then(async c=>await c.match(r.mode=="navigate"?"./":r,{ignoreSearch:true})||fetch(r)));
 });
+// notifications : le message est écrit par serveur/, on ne fait que l'afficher
+self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch{}
+  e.waitUntil(self.registration.showNotification(d.t||"Ciel ouvert",{body:d.x||"",icon:"icones/icone-192.png",badge:"icones/badge-96.png",tag:d.k||"ciel",lang:"fr",data:/^#\w+$/.test(d.u||"")?d.u:"#soir"}))});
+self.addEventListener("notificationclick",e=>{e.notification.close();const u=e.notification.data;
+  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(async l=>{const c=l.find(x=>x.url.startsWith(self.registration.scope));if(c){c.postMessage({aller:u});try{return await c.focus()}catch{}}return self.clients.openWindow("./"+u)}))});

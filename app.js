@@ -2,9 +2,9 @@
 const A=Astronomy,C=CATALOG,N=NOTES,$=i=>document.getElementById(i),RAD=Math.PI/180,MIN=6e4,DAY=864e5;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 // Réglages : communs au téléphone (lieu, mode rouge) ou propres au profil actif.
-let prof={id:""};const COMMUN=/^(place|choisi|red|profils|actif|meteo|meteoOff|noel|cale)$/,clef=(k,p=prof)=>"ciel."+(COMMUN.test(k)?"":p.id)+k;
+let prof={id:""};const COMMUN=/^(place|choisi|red|profils|actif|meteo|meteoOff|noel|cale|nuage|abo|cloche)$/,clef=(k,p=prof)=>"ciel."+(COMMUN.test(k)?"":p.id)+k;
 const load=(k,d,p)=>{try{return JSON.parse(localStorage.getItem(clef(k,p)))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(clef(k),JSON.stringify(v))}catch{}};
+const poser=(k,v,p)=>{try{localStorage.setItem(clef(k,p),JSON.stringify(v))}catch{}},save=(k,v)=>{poser(k,v);if(k=="qz"||k=="best"||k=="profils")window.WEB?.bouge?.(k)};
 let profs=load("profils",null)||N.profils.map((n,i)=>({id:i?`p${i}.`:"",n}));prof=profs.find(p=>p.id===load("actif",null))||profs[0];
 
 /* ---------- état ---------- */
@@ -120,13 +120,16 @@ const phaseName=p=>p<7||p>353?"Nouvelle lune":p<83?"Premier croissant":p<97?"Pre
 
 /* ---------- vue Ce soir ---------- */
 const list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" et "+a.at(-1);
+function vedettes(o){ // les planètes brillantes d'une nuit, et la phrase qui les annonce
+  const bright=o.bodies.filter(b=>b.b!="Moon"&&b.mag<2.5&&b.ok),cut=Math.max(noon(o.d)+11*36e5,(o.set||o.a)+1.5*36e5),hi=(b,f)=>o.times.findIndex((t,i)=>f(t)&&o.sun[i]<-5&&b.h[i].alt>18);
+  const eve=bright.filter(b=>hi(b,t=>t<=cut)>=0).map(b=>b.name),late=bright.filter(b=>!eve.includes(b.name)&&hi(b,t=>t>cut)>=0).sort((a,b)=>hi(a,t=>t>cut)-hi(b,t=>t>cut)).map(b=>b.name);
+  return{eve,late,titre:eve.length&&late.length?`${list(eve)} en soirée, ${list(late)} plus tard dans la nuit`:eve.length?`${list(eve)} dès la soirée`:late.length?`${list(late)} en seconde partie de nuit`:"Pas de planète brillante, place au ciel profond"}}
 function drawTonight(){
   const o=night,tn=o.d==curNight();
   $("date").value=o.d;$("dateLbl").textContent=fmt(noon(o.d),{weekday:"long",day:"numeric",month:"long",...(o.d.slice(0,4)==ymd(Date.now()).slice(0,4)?{}:{year:"numeric"})});
   $("tonight").hidden=tn;const hr=parseInt(hm(Date.now()));$("helloT").textContent=`${hr>=18||hr<5?"Bonsoir":"Bonjour"} ${prof.n}`;
-  const bright=o.bodies.filter(b=>b.b!="Moon"&&b.mag<2.5&&b.ok),cut=Math.max(noon(o.d)+11*36e5,(o.set||o.a)+1.5*36e5),hi=(b,f)=>o.times.findIndex((t,i)=>f(t)&&o.sun[i]<-5&&b.h[i].alt>18);
-  const eve=bright.filter(b=>hi(b,t=>t<=cut)>=0).map(b=>b.name),late=bright.filter(b=>!eve.includes(b.name)&&hi(b,t=>t>cut)>=0).sort((a,b)=>hi(a,t=>t>cut)-hi(b,t=>t>cut)).map(b=>b.name);
-  $("head").textContent=eve.length&&late.length?`${list(eve)} en soirée, ${list(late)} plus tard dans la nuit`:eve.length?`${list(eve)} dès la soirée`:late.length?`${list(late)} en seconde partie de nuit`:"Pas de planète brillante, place au ciel profond";
+  const{eve,late,titre}=vedettes(o);
+  $("head").textContent=titre;
   if(autoD!=o.d+place.lat){autoD=o.d+place.lat;sAz=autoAz=null;const m=mat(T);for(const n of[...eve,...late]){const h=hor(bodyVec(o.bodies.find(b=>b.name==n).b,T),m);if(h.alt>8){autoAz=h.az;break}}if(autoAz==null&&o.bodies[0].frac>.1){const h=hor(bodyVec("Moon",T),m);if(h.alt>5)autoAz=h.az}}
   const mo=o.bodies[0],up=o.times.filter((t,i)=>t>=o.d0&&t<=o.d1&&mo.h[i].alt>0).length*10,dk=(o.d1-o.d0)/MIN,pc=Math.round(mo.frac*100);
   $("sub").textContent=pc<15||up<20?`La Lune ne gêne pas : bonne nuit pour les galaxies et les nébuleuses, si le ciel est dégagé.`:pc>60&&up>dk*.6?`La Lune, éclairée à ${pc} %, reste levée presque toute la nuit : vise plutôt les planètes, les amas et les étoiles doubles.`:`La Lune, éclairée à ${pc} %, est levée une partie de la nuit : garde les galaxies et les nébuleuses pour les heures où elle est couchée.`;
@@ -927,11 +930,11 @@ const avat=p=>`<i class="av a${profs.indexOf(p)%4}" aria-hidden="true">${esc([..
 const gagnes=(a,b)=>Object.keys(a.h).filter(d=>b.h[d]!=null&&a.h[d]>b.h[d]).length;
 function duel(){
   if(profs.length<2)return"";const S=profs.map(scoreDe);
-  if(S.length>2){const L=[...S].sort((a,b)=>b.xp-a.xp);return`<section class="duel"><h2>Classement</h2><ol>${L.map(s=>`<li>${avat(s.p)}<span><b>${esc(s.p.n)}</b><small>${s.auj!=null?`Défi du jour : ${s.auj} sur 10`:"Défi du jour à jouer"}</small></span><b class="pt">${nb(s.xp)}<small> pt${s.xp>1?"s":""}</small></b></li>`).join("")}</ol></section>`}
+  if(S.length>2){const L=[...S].sort((a,b)=>b.xp-a.xp);return`<section class="duel"><h2>Classement</h2><ol>${L.map(s=>`<li>${avat(s.p)}<span><b>${esc(s.p.n)}</b><small>${s.auj!=null?`Défi du jour : ${s.auj} sur 10`:"Défi du jour à jouer"}</small></span><b class="pt">${nb(s.xp)}<small> pt${s.xp>1?"s":""}</small></b></li>`).join("")}</ol>${window.WEB?.pied?.()??""}</section>`}
   const[a,b]=S,e=a.xp-b.xp,na=esc(a.p.n),nz=esc(b.p.n),t=!a.xp&&!b.xp?"Qui marquera les premiers points\u00a0?":e?`${e>0?na:nz} mène de ${ptsM(Math.abs(e))}`:"Égalité parfaite",ga=gagnes(a,b),gb=gagnes(b,a);
   const ligne=(n,x,y,f=nb)=>x==null&&y==null?"":`<div role="row"><span role="cell" class="${x!=null&&(y==null||x>y)?"g":""}">${x==null?"à jouer":f(x)}</span><span role="rowheader">${n}</span><span role="cell" class="${y!=null&&(x==null||y>x)?"g":""}">${y==null?"à jouer":f(y)}</span></div>`;
   const lignes=ligne("Défi du jour",a.auj??null,b.auj??null,v=>v+" sur 10")+(ga+gb?ligne("Défis gagnés",ga,gb):"")+(a.sem+b.sem?ligne("Points de la semaine",a.sem,b.sem):"")+["vies","chrono","mixte"].map(k=>ligne(KIND[k][0],a.best[k]??null,b.best[k]??null)).join("");
-  return`<section class="duel"><h2>${t}</h2><div class="face"><span>${avat(a.p)}<span><b>${na}</b><em>${nb(a.xp)}</em></span></span><span>${avat(b.p)}<span><b>${nz}</b><em>${nb(b.xp)}</em></span></span></div><i class="corde" aria-hidden="true"><i style="width:${a.xp+b.xp?Math.max(4,Math.min(96,Math.round(a.xp/(a.xp+b.xp)*100))):50}%"></i></i>${lignes?`<div class="lignes" role="table" aria-label="Scores de ${na} et de ${nz}">${lignes}</div>`:""}<p class="note">Scores des parties jouées sur cet appareil.</p></section>`}
+  return`<section class="duel"><h2>${t}</h2><div class="face"><span>${avat(a.p)}<span><b>${na}</b><em>${nb(a.xp)}</em></span></span><span>${avat(b.p)}<span><b>${nz}</b><em>${nb(b.xp)}</em></span></span></div><i class="corde" aria-hidden="true"><i style="width:${a.xp+b.xp?Math.max(4,Math.min(96,Math.round(a.xp/(a.xp+b.xp)*100))):50}%"></i></i>${lignes?`<div class="lignes" role="table" aria-label="Scores de ${na} et de ${nz}">${lignes}</div>`:""}${window.WEB?.pied?.()??'<p class="note">Scores des parties jouées sur cet appareil.</p>'}</section>`}
 // le meilleur score des autres dans un mode, à battre pendant la partie
 const aBattre=m=>profs.filter(p=>p!=prof).map(p=>[p.n,load("best",{},p)[m]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])[0];
 function verdict(Q,n){const L=[],av=qz.xp-Q.xp;
@@ -942,7 +945,7 @@ function verdict(Q,n){const L=[],av=qz.xp-Q.xp;
 function accueilQuiz(){const best=load("best",{}),J=qz.jour||{},auj=ymd(Date.now()),fait=J.d==auj,mi=!fait&&qz.cours?.d==auj?qz.cours.r.length:0,hier=J.d==addDays(auj,-1),[seuil,nom]=rang(qz.xp),sui=QZ.rangs.find(r=>r[0]>qz.xp),mk=Object.keys(qz.miss).filter(k=>DECK[k.split(":")[0]]),ac=Object.fromEntries(Object.keys(DECK).map(k=>[k,acquis(k)])),tot=total(),got=Object.values(ac).reduce((a,b)=>a+b,0);
   const rec=k=>best[k]!=null?` <b>Record\u00a0:\u00a0${best[k]}${k=="mixte"?" sur 10":""}.</b>`:"";
   return`<h1>Jusqu'où <span style="white-space:nowrap">connais-tu</span> ton ciel ?</h1>
-  <button type="button" class="mix" data-m="jour" ${fait?"data-vu=1":""}>${figure("Ori").replace("<svg",'<svg preserveAspectRatio="xMidYMid slice"')}<h2>Défi du jour</h2><p>${fait?`${J.n} sur 10 aujourd'hui. Le prochain arrive demain.`:mi?`${mi} question${mi>1?"s":""} sur 10 déjà jouée${mi>1?"s":""}.`:"Dix questions, les mêmes pour tout le monde."}${J.s>1&&(fait||hier)?` Série en cours : ${J.s} jours.`:""}</p><span class="go">${fait?"Revoir":mi?"Reprendre":"Relever le défi"}</span></button>
+  <button type="button" class="mix" data-m="jour" ${fait?J.r?"data-vu=1":"disabled":""}>${figure("Ori").replace("<svg",'<svg preserveAspectRatio="xMidYMid slice"')}<h2>Défi du jour</h2><p>${fait?`${J.n} sur 10 aujourd'hui${J.r?"":", sur un autre appareil"}. Le prochain arrive demain.`:mi?`${mi} question${mi>1?"s":""} sur 10 déjà jouée${mi>1?"s":""}.`:"Dix questions, les mêmes pour tout le monde."}${J.s>1&&(fait||hier)?` Série en cours : ${J.s} jours.`:""}</p>${fait&&!J.r?"":`<span class="go">${fait?"Revoir":mi?"Reprendre":"Relever le défi"}</span>`}</button>
   <button type="button" class="rank" data-who="1"><i class="av a${profs.indexOf(prof)%4}">${esc([...prof.n][0]||"?")}</i><span><b>${nom}</b><i class="jauge"><i style="width:${sui?Math.round((qz.xp-seuil)/(sui[0]-seuil)*100):100}%"></i></i><small>${esc(prof.n)}, ${qz.xp.toLocaleString("fr-FR")} point${qz.xp>1?"s":""}${sui?`. Encore ${(sui[0]-qz.xp).toLocaleString("fr-FR")} avant «\u00a0${sui[1]}\u00a0»`:""}.</small></span></button>
   ${duel()}
   <h2>Parties</h2><div class="modes">${[["mixte",trait("M-16-10H-8L8 10H16M10 4 16 10 10 16M-16 10H-8L-4 5M4-5 8-10H16M10-16 16-10 10-4")],["vies",rond([[-15,3],[0,-5],[15,3]].map(p=>`<path d="${ETO}" transform="translate(${p})" fill="#ffb39b"/>`).join(""))],["chrono",trait("M0-14A15 15 0 1 1-.1-14M0-6V1L6 5M-4-20H4M0-20V-14")],...(mk.length?[["err",trait("M-14 2A14 14 0 1 0-9-9M-16-14-9-9-14-2")]]:[])].map(([k,g])=>`<button type="button" data-m="${k}">${g}<h3>${KIND[k][0]}</h3><p>${k=="err"?`${mk.length} question${mk.length>1?"s":""} à reprendre.`:KIND[k][1]+rec(k)}</p></button>`).join("")}</div>
@@ -974,7 +977,7 @@ function noter(){const Q=quiz;if(Q?.m=="jour"&&Q.d&&!Q.fin&&Q.r.length&&qz.jour?
 async function defi(b){const J=qz.jour,t=`Ciel ouvert, défi du ${fmt(noon(J.d),{day:"numeric",month:"long"})} : ${J.n} sur 10. ${J.r.map(x=>x?"🌟":"🌑").join("")} Tu fais mieux ?`,url=window.WEB?location.origin+location.pathname+"#quiz":"";
   try{let p=!!navigator.share;if(p)try{await navigator.share(url?{text:t,url}:{text:t})}catch(e){if(e.name=="AbortError")return;p=false}if(!p){await navigator.clipboard.writeText(url?t+" "+url:t);b.textContent="Copié, colle-le dans un message"}}catch(e){if(e.name!="AbortError")b.textContent="Partage impossible ici"}}
 $("quiz").onclick=e=>{const b=e.target.closest("button,[data-o]");if(!b)return;const d=b.dataset;
-  if(d.who)return openWho();if(d.share)return void defi(b);
+  if(d.who)return openWho();if(d.lien)return window.WEB.lien();if(d.share)return void defi(b);
   if(d.tour!=null){setProf(profs[d.tour]);$("quiz").querySelector('[data-m="jour"]')?.click();return}
   if(d.m!=null){const Q=quiz;quiz=null;if(!d.m&&Q&&!Q.fin&&Q.m!="jour"&&Q.r.length){quiz=Q;finir()}else if(d.m){const J=qz.jour;if(d.vu){const qs=makeQ("jour");quiz={m:"jour",qs,i:10,r:J.r,p:J.p,fin:1,xp:0,neuf:0}}else{quiz={m:d.m,qs:makeQ(d.m),i:0,r:[],pick:null,xp:0,neuf:0,left:9e4,d:ymd(Date.now())};const C=qz.cours;if(d.m=="jour"&&C?.d==quiz.d){Object.assign(quiz,{r:C.r,i:C.r.length,xp:C.xp,neuf:C.neuf,p:C.p});if(quiz.i>=quiz.qs.length)finir()}if(!quiz.qs.length)quiz=null}}}
   else if(d.o!=null){if(!quiz||quiz.fin||quiz.pick!=null)return;repondre(+d.o)}
@@ -1114,14 +1117,26 @@ $("whoL").onclick=e=>{const b=e.target.closest("button");if(b){const first=load(
 const nom=v=>v.trim().replace(/\s+/g," ").slice(0,20),pris=(n,p)=>profs.some(q=>q!=p&&q.n.toLowerCase()==n.toLowerCase());
 $("whoF").onsubmit=e=>{e.preventDefault();const n=nom($("whoA").value);if(!n||pris(n))return void($("whoE").textContent=n?"Ce prénom existe déjà.":"Écris un prénom.");const p={id:"p"+Date.now().toString(36)+".",n};profs.push(p);$("whoA").value="";setProf(p);drawWho();$("whoE").textContent=`Profil de ${n} créé et actif.`};
 $("whoR").onclick=()=>{const n=nom($("whoN").value);if(!n||pris(n,prof))return void($("whoE").textContent=n?"Ce prénom existe déjà.":"Écris un prénom.");prof.n=n;setProf(prof);drawWho();$("whoE").textContent="Prénom modifié."};
-$("whoD").onclick=()=>{const b=$("whoD");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toucher encore pour tout effacer";$("whoE").textContent="Ses réglages et sa progression au quiz seront perdus.";return}
-  try{for(const k of["inst","layers","skyq","span","gear","eye","best","qz","voix","vide","son","plonge"])localStorage.removeItem(clef(k))}catch{}
-  const n=prof.n;profs=profs.filter(p=>p!=prof);setProf(profs[0]);drawWho();$("whoE").textContent=`Profil de ${n} supprimé.`};
+$("whoD").onclick=()=>{const b=$("whoD");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toucher encore pour tout effacer";$("whoE").textContent="Ses réglages et sa progression au quiz seront effacés de cet appareil.";return}
+  try{for(const k of["inst","layers","skyq","span","gear","eye","best","qz","voix","vide","son","plonge","aut"])localStorage.removeItem(clef(k))}catch{}
+  const n=prof.n;window.WEB?.oublie?.(n);profs=profs.filter(p=>p!=prof);setProf(profs[0]);drawWho();$("whoE").textContent=`Profil de ${n} supprimé.`};
 const setRed=r=>{$("red").hidden=!r;document.body.classList.toggle("r",!!r);$("redBtn").setAttribute("aria-pressed",r);save("red",r)};
 $("redBtn").onclick=()=>setRed($("red").hidden);
 addEventListener("hashchange",show);
 document.querySelector("main").addEventListener("scroll",e=>document.body.classList.toggle("scrolled",e.target.scrollTop>12),{passive:true});
 const ro=new ResizeObserver(()=>{if(cur=="soir"){drawChart();askScene()}else if(cur=="carte")ask()});ro.observe($("scene"));ro.observe($("chart"));ro.observe(cv);
+
+/* ---------- version hébergée : scores partagés et notifications (web/nuage.js) ---------- */
+async function programme(vivant){ // les nuits et les rendez-vous à venir, calculés ici pour que le service n'ait rien à calculer
+  const n={},e=[],auj=ymd(Date.now()),pause=()=>new Promise(r=>setTimeout(r,16));
+  for(let i=0;i<45;i++){if(!vivant())return null;const d=addDays(auj,i),o=makeNight(d);n[d]=[Math.round(o.d0),Math.round(o.d1),vedettes(o).titre];await pause()}
+  if(!vivant())return null;const L=events().out.filter(x=>x.t>Date.now()&&(x.good||x.f=="meteores"&&!/[Rr]adiant (trop )?bas|quelques météores|plutôt 5 météores/.test(x.x)||/^Super/.test(x.n))).sort((a,b)=>(b.f=="eclipse")-(a.f=="eclipse")||(b.good|0)-(a.good|0));
+  for(const x of L){const t=x.sun?x.b:x.at||x.t,nd=x.nd||nightDate(t),dem=x.sun||x.at&&ymd(t)==nd&&t-(x.f=="eclipse"?75*MIN:0)<noon(nd)+5.75*36e5,j=dem?addDays(ymd(t),-1):nd,s=brut(x.s||x.n);
+    if(!e.some(q=>q.j==j))e.push({j,t:`${dem?"Demain":t<noon(nd)+12*36e5&&x.f!="meteores"||!x.at&&x.f!="meteores"?"Ce soir":"Cette nuit"} : ${s}`,x:x.sun?brut(x.x).split(" Lunettes")[0]+" Lunettes d'éclipse obligatoires, et jamais d'instrument sans filtre solaire.":x.f=="lune"?"Regarde-la dès son lever : près de l'horizon, elle paraît énorme.":brut(enBref(x)[0]),...(dem?{dem:1}:{})})}
+  return{n,e:e.sort((a,b)=>a.j<b.j?-1:1)}}
+window.WEB?.relier?.({load,poser,profs:()=>profs,prof:()=>prof,qz:()=>qz,place:()=>place,coin:mtoK,hm,ymd,addDays,esc,rouge:()=>!$("red").hidden,programme,
+  ajoute(n){const p={id:"p"+Date.now().toString(36)+(profs.length)+".",n};profs.push(p);poser("profils",profs);return p},renomme(p,n){p.n=n;poser("profils",profs)},
+  redessine(){if(who.open)drawWho();$("helloT").textContent=$("helloT").textContent.split(" ")[0]+" "+prof.n;if(cur=="quiz"&&(!quiz||quiz.fin)){const m=document.querySelector("main"),y=m.scrollTop;drawQuiz();m.scrollTop=y}}});
 
 const hot=window.claude?.hot;
 function snap(){hot?.snapshot?.(()=>({date,T,quiz}))}

@@ -8,3 +8,11 @@
 #garde{display:flex;align-items:center;gap:18px;margin-top:44px;padding:18px;border-radius:24px;background:linear-gradient(150deg,#1d4c5b,#0b222d 75%)}
 #garde img{flex:none;width:72px;height:72px;border-radius:17px}#garde h2{margin:0 0 4px;font-size:24px}#garde p{margin:0;font-size:16px;line-height:1.4;color:#c3d9d5}#garde button{margin-top:12px}
 @media(min-width:900px),(max-height:560px){#toast{bottom:20px;max-width:380px;margin-right:0}}
+#cloche{display:flex;align-items:center;gap:18px;margin-top:44px;padding:18px;border-radius:24px;background:linear-gradient(150deg,#1d4c5b,#0b222d 75%)}#cloche>svg{flex:none;width:72px;height:72px;align-self:flex-start}#cloche h2{margin:0 0 4px;font-size:24px}#cloche p{margin:0;font-size:16px;line-height:1.4;color:#c3d9d5}#cloche .row{margin-top:12px;gap:10px;justify-content:flex-start}
+.deux{display:flex;gap:8px;max-width:420px;margin:12px auto 0}.deux button{flex:1 1 auto;padding:6px 10px;border-color:#4f8390}.prem .deux{display:none}
+#notif .seg button{flex:1;overflow:hidden;text-overflow:ellipsis}#notif .chk+.chk{margin-top:12px}#notif .chk input:focus-visible{outline:2px solid #fff;outline-offset:2px}#notif [role=status]:empty,#lien [role=status]:empty{display:none}#notif [role=status],#lien [role=status]{color:#ffb39b;text-align:center}#notif p,#lien p{margin:12px 0}#noH:focus,#liH:focus{outline:none}
+#liC{display:block;margin:4px 0 14px;font:300 46px/1.2 var(--head);letter-spacing:.06em;text-align:center;white-space:nowrap;user-select:all;-webkit-user-select:all}#liF{margin:22px 0 6px}#liF .row{flex-wrap:nowrap;margin-top:6px}#liF label{font-size:15px;color:var(--soft)}#liI{flex:1 1 0;min-width:0;width:auto;text-transform:uppercase}#liI::placeholder{text-transform:none}#liE{text-align:center}
+.relie button{min-height:44px;padding:0 4px;border:0;background:none;color:#ffb39b;text-decoration:underline;text-decoration-color:#ffb39b66;text-underline-offset:4px;font-size:15px}
+[aria-busy=true]{opacity:.65}
+.r #notif>div,.r #lien>div{position:relative}.r #notif>div::after,.r #lien>div::after{content:"";position:absolute;inset:-20px;background:#f01c10;mix-blend-mode:multiply;pointer-events:none}
+.recu #liN{display:none}.recu #liF{margin-top:14px}
