@@ -37,7 +37,7 @@
 <main>
   <section id="v-soir" hidden>
     <div class="scene">
-      <canvas id="scene" aria-label="Le ciel vu depuis chez toi à l'heure choisie. Glisser à gauche ou à droite pour tourner la tête, toucher une planète pour la voir à l'oculaire."></canvas>
+      <canvas id="scene" aria-label="Le ciel vu depuis chez toi à l'heure choisie. Glisser à gauche ou à droite pour tourner la tête, pincer pour zoomer, toucher une planète pour la voir à l'oculaire."></canvas>
       <div id="scin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div id="nues" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
       <div id="loin" aria-hidden="true"><canvas></canvas></div><canvas id="pres" aria-hidden="true"></canvas>
@@ -45,6 +45,7 @@
       <canvas id="obs" aria-hidden="true"></canvas><canvas id="chute" aria-hidden="true"></canvas>
       <button id="pouls" type="button" hidden></button>
       <button id="obsB" type="button" aria-label="Faire partir l'observateur"></button>
+      <div id="loupA" role="group" aria-label="Zoom du ciel"><button id="zsP" type="button" aria-label="Agrandir le ciel" title="Agrandir le ciel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5M10.500 7.700v5.600M7.700 10.500h5.600"/></svg></button><button id="zsM" type="button" aria-label="Réduire" hidden>−</button><button id="zsX" type="button" hidden>Tout</button><span id="zsD" hidden></span></div>
       <i class="meteor" aria-hidden="true"></i>
       <div class="over">
         <div class="dates">
