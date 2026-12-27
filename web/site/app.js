@@ -2,7 +2,7 @@
 const A=Astronomy,C=CATALOG,N=NOTES,$=i=>document.getElementById(i),RAD=Math.PI/180,MIN=6e4,DAY=864e5;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 // Réglages : communs au téléphone (lieu, mode rouge) ou propres au profil actif.
-let prof={id:""};const COMMUN=/^(place|choisi|red|profils|actif|meteo|meteoOff|noel)$/,clef=(k,p=prof)=>"ciel."+(COMMUN.test(k)?"":p.id)+k;
+let prof={id:""};const COMMUN=/^(place|choisi|red|profils|actif|meteo|meteoOff|noel|cale)$/,clef=(k,p=prof)=>"ciel."+(COMMUN.test(k)?"":p.id)+k;
 const load=(k,d,p)=>{try{return JSON.parse(localStorage.getItem(clef(k,p)))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(clef(k),JSON.stringify(v))}catch{}};
 let profs=load("profils",null)||N.profils.map((n,i)=>({id:i?`p${i}.`:"",n}));prof=profs.find(p=>p.id===load("actif",null))||profs[0];
@@ -312,10 +312,10 @@ function focusOn(o,z=2.4){sel=o;if(aim.on)return ask();const h=hor(o.b?bodyVec(o
 const pts=new Map;let moved=0;
 cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size==1)moved=0});
 cv.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;const q=[e.offsetX,e.offsetY];moved+=Math.hypot(q[0]-p[0],q[1]-p[1]);
-  if(pts.size==1){if(moved>5&&aim.on){aim.yaw-=(q[0]-p[0])*115/aimGeom().S;aim.tip=0}else if(moved>5){view.x+=q[0]-p[0];view.y+=q[1]-p[1]}}
+  if(pts.size==1){if(moved>5&&aim.on){aim.yaw-=(q[0]-p[0])*115/aimGeom().S;aim.tip=0;aim.tire=1}else if(moved>5){view.x+=q[0]-p[0];view.y+=q[1]-p[1]}}
   else{const o=[...pts].find(k=>k[0]!=e.pointerId)[1],a=Math.hypot(p[0]-o[0],p[1]-o[1]),b=Math.hypot(q[0]-o[0],q[1]-o[1]);moved=99;zoomAt(b/(a||1),(q[0]+o[0])/2,(q[1]+o[1])/2)}
   pts.set(e.pointerId,q);ask()});
-const end=e=>{if(!pts.delete(e.pointerId)||e.type!="pointerup"||moved>8||pts.size)return;let b=null;for(const[p,o,bonus=0]of hits){const d=Math.hypot(p[0]-e.offsetX,p[1]-e.offsetY)-bonus;if(d<26&&(!b||d<b[0]))b=[d,o]}sel=b?b[1]:null;drawSky();if(!sel&&view.z<1.1&&!aim.on){view.x=view.y=0;ask()}if(sel&&!aim.on&&e.offsetY>$("info").offsetTop-24)recenter()};
+const end=e=>{if(aim.tire){aim.tire=0;garde()}if(!pts.delete(e.pointerId)||aim.cal||e.type!="pointerup"||moved>8||pts.size)return;let b=null;for(const[p,o,bonus=0]of hits){const d=Math.hypot(p[0]-e.offsetX,p[1]-e.offsetY)-bonus;if(d<26&&(!b||d<b[0]))b=[d,o]}sel=b?b[1]:null;drawSky();if(!sel&&view.z<1.1&&!aim.on){view.x=view.y=0;ask()}if(sel&&!aim.on&&e.offsetY>$("info").offsetTop-24)recenter()};
 cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
 cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
 cv.addEventListener("keydown",e=>{const k={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];if(k){view.x+=k[0];view.y+=k[1]}else if(e.key=="+"||e.key=="=")zoomAt(1.3,cw/2,ch/2);else if(e.key=="-")zoomAt(.77,cw/2,ch/2);else return;e.preventDefault();ask()});
@@ -470,7 +470,7 @@ function drawAim(g,r,SF){
   cx.strokeStyle="#eef3ea";cx.lineWidth=1.5;cx.beginPath();cx.arc(X,Y,26,0,7);for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(X+x*26,Y+y*26);cx.lineTo(X+x*36,Y+y*36)}cx.stroke();
   let best=null;for(const[p,o]of hits){const d=Math.hypot(p[0]-X,p[1]-Y)+(o.planet?-14:o.fig?18:o.bv!=null?Math.max(0,o.mag-2)*8:0);if(d<46&&(!best||d<best[0]))best=[d,o,p]}
   const f=aim.m[2],az=((Math.atan2(f[0],f[1])/RAD+aim.yaw)%360+360)%360,alt=Math.asin(Math.max(-1,Math.min(1,f[2])))/RAD;
-  if(best&&!sel&&alt>-3&&!best[1].fig){const[,o,p]=best;cx.strokeStyle="rgba(238,243,234,.55)";cx.lineWidth=1.2;cx.beginPath();cx.arc(...p,o.planet?19:12,0,7);cx.stroke();if(!dits.has(o.name)&&!dits.has(o.id)){cx.font='14px "Alegreya Sans",sans-serif';cx.textAlign="left";cx.lineJoin="round";cx.lineWidth=4;cx.strokeStyle="#0f2c38";cx.strokeText(o.bv!=null?o.name:o.id,p[0]+16,p[1]+5);cx.fillStyle="#eef3ea";cx.fillText(o.bv!=null?o.name:o.id,p[0]+16,p[1]+5)}}
+  if(sel&&aim.cal)finCale();if(best&&!sel&&!aim.calT&&alt>-3&&!best[1].fig){const[,o,p]=best;cx.strokeStyle="rgba(238,243,234,.55)";cx.lineWidth=1.2;cx.beginPath();cx.arc(...p,o.planet?19:12,0,7);cx.stroke();if(!dits.has(o.name)&&!dits.has(o.id)){cx.font='14px "Alegreya Sans",sans-serif';cx.textAlign="left";cx.lineJoin="round";cx.lineWidth=4;cx.strokeStyle="#0f2c38";cx.strokeText(o.bv!=null?o.name:o.id,p[0]+16,p[1]+5);cx.fillStyle="#eef3ea";cx.fillText(o.bv!=null?o.name:o.id,p[0]+16,p[1]+5)}}
   const bas=aim.live&&alt<-10&&!sel;if(bas){const t=Math.atan2(-aim.m[1][2],aim.m[0][2]);cx.save();cx.translate(X,Y);cx.rotate(t);cx.fillStyle="#ff8a6b";cx.beginPath();cx.moveTo(78,0);cx.lineTo(52,-15);cx.lineTo(58,0);cx.lineTo(52,15);cx.fill();cx.restore()}
   let gh=null;let msg=aim.live?`${alt<-3?"Sous l'horizon : lève l'appareil":`${best?best[1].name:"Rien au centre"} (${alt>78?"presque au zénith":`${Math.round(Math.max(0,alt))}° ${vers(az)}`})`}`:"Recherche des capteurs…";
   if(sel){const h=hor(sel.b?bodyVec(sel.b,T):sel.v,r);if(h.alt>0){const w=aimCam(h.alt,h.az),d=Math.acos(Math.max(-1,Math.min(1,w[2])))/RAD;gh=[h,w,d];
@@ -479,21 +479,28 @@ function drawAim(g,r,SF){
     else if(d>6){const t=Math.atan2(-w[1],w[0]);cx.save();cx.translate(X,Y);cx.rotate(t);cx.fillStyle="#ff8a6b";cx.beginPath();cx.moveTo(78,0);cx.lineTo(52,-15);cx.lineTo(58,0);cx.lineTo(52,15);cx.fill();cx.restore();msg=`${sel.name} : suis la flèche, encore ${Math.round(d)}°`}else{msg=`${sel.name} est au centre`;if(!aim.hit){aim.hit=1;try{navigator.vibrate?.(35)}catch{}}}if(d>9)aim.hit=0}}
   if(aim.tip&&aim.live&&!aim.rel&&performance.now()-aim.live>14e3)aim.tip=0; // le conseil a été lu
   guide(...(gh||[null,null,0]),alt,az,best);
-  hud(msg,aim.live&&aim.tip&&alt>-3?aim.rel?"Boussole indisponible : fais glisser la carte pour la caler sur la Lune ou une étoile connue.":"Carte décalée ? Fais-la glisser pour la caler sur la Lune ou une étoile connue.":"");
+  const pn=performance.now();let aide="";if(aim.calT){const c=cible(aim.calT),er=$("cale").querySelector(".err");if(er?.textContent&&Math.abs(alt-c.alt)<8)er.textContent="";msg=`Vise ${aim.calT.name}`;aide=`Hauteur : ${Math.round(alt)}°, objectif ${Math.round(c.alt)}°.`}
+  else if(aim.note&&pn<aim.note[1])aide=aim.note[0];else if(aim.live&&alt>-3)aide=aim.trouble&&pn-aim.trouble<8e3?"Boussole perturbée : éloigne-toi du métal, fais un 8 avec le téléphone, ou touche « Caler ».":aim.tip?aim.rel?"Boussole indisponible : touche « Caler » et choisis un astre que tu vois.":"Carte décalée ? Touche « Caler ».":"";
+  hud(msg,aide);
 }
 function hud(a,b=""){$("hud").hidden=!a;const c=$("hudA").textContent!=a||$("hudB").textContent!=b;if(c){$("hudA").textContent=a;$("hudB").textContent=b}if(!a)hudR=null;else if(c||!hudR){const h=$("hud");hudR=[h.offsetLeft,h.offsetTop,h.offsetLeft+h.offsetWidth,h.offsetTop+h.offsetHeight]}}
 function onOrient(e){
   if(!aim.want||e.alpha==null||e.beta==null)return;
   const abs=e.type=="deviceorientationabsolute"||e.absolute===true,ios=typeof e.webkitCompassHeading=="number"&&e.webkitCompassHeading>=0&&!(e.webkitCompassAccuracy<0);
+  const scr=screen.orientation?.angle??window.orientation??0;
+  // le gyroscope seul ne dérive presque pas : si la boussole s'en écarte d'un coup, c'est du métal ou un aimant
+  if(!ios){const f=orient(e.alpha,e.beta,e.gamma||0,scr)[2];if(Math.hypot(f[0],f[1])>.35){const n=performance.now(),a=Math.atan2(f[0],f[1])/RAD;if(!abs)aim.gyro=[a,n];else if(aim.gyro&&n-aim.gyro[1]<60){const o=wrap(a-aim.gyro[0]);if(aim.ecart==null)aim.ecart=o;const d=wrap(o-aim.ecart);aim.ecart+=d*.002;if(Math.abs(d)<12)aim.saut=0;else if(!aim.saut)aim.saut=n;else if(n-aim.saut>500)aim.trouble=n}}}
+  else if(e.webkitCompassAccuracy>=35&&!aim.cale)aim.trouble=performance.now();
   if(aim.abs&&!abs)return;                       // une source absolue l'emporte
   if(abs&&!aim.abs){aim.abs=1;aim.t=null}
   aim.rel=!abs&&!ios;
   if(ios){ // la boussole de l'iPhone n'est fiable que téléphone peu incliné ; ensuite le gyroscope prend le relais
     const d=wrap(e.webkitCompassHeading+e.alpha);
-    if(aim.head==null)aim.head=d;else if(Math.abs(e.beta)<60&&Math.abs(e.gamma)<45)aim.head+=wrap(d-aim.head)*(aim.sure?.04:1),aim.sure=1;
+    if(aim.head==null)aim.head=d;else if(!aim.cale&&Math.abs(e.beta)<60&&Math.abs(e.gamma)<45)aim.head+=wrap(d-aim.head)*(aim.sure?.04:1),aim.sure=1;
   }
-  aim.t=orient(e.alpha-(aim.head||0)-(ios||aim.abs||aim.head!=null?aim.dec:0),e.beta,e.gamma||0,screen.orientation?.angle??window.orientation??0);
+  aim.t=orient(e.alpha-(aim.head||0)-(ios||aim.abs||aim.head!=null?aim.dec:0),e.beta,e.gamma||0,scr);
   if(!aim.live){aim.live=performance.now()||1;aim.m=aim.t}
+  if(!aim.rel&&!aim.repris){aim.repris=1;const c=load("cale",null);if(c&&!aim.cale&&c.n==place.n&&Date.now()-c.t<30*MIN&&Date.now()>=c.t){aim.yaw=c.y;aim.cale=1;aim.tip=0;note("Calage de tout à l'heure repris.");calBtn()}}
 }
 function aimLoop(){
   if(!aim.on)return;
@@ -504,11 +511,37 @@ function aimLoop(){
   if(aim.now&&Math.abs(Date.now()-T)>2e4){T=Date.now();$("t2").value=T;$("mapT").textContent=`${hm(T)}, en direct`}
   if(bouge||n-(aim.peint||0)>200){aim.peint=n;drawSky()}requestAnimationFrame(aimLoop); // téléphone posé : on économise la batterie
 }
+/* caler la carte : on vise un astre connu, la carte s'aligne dessus. La hauteur vient de la pesanteur, seule la direction est à corriger. */
+const note=t=>{aim.note=[t,performance.now()+6e3]},calBtn=()=>{$("caler").textContent=aim.cale?"Recaler":"Caler"};
+const cible=o=>hor(o.b?bodyVec(o.b,Date.now()):o.v,mat(Date.now()));
+function garde(){aim.cale=1;calBtn();if(!aim.rel)save("cale",{y:aim.yaw,t:Date.now(),n:place.n})} // sans boussole, le zéro change à chaque départ : rien à garder
+function finCale(){aim.cal=0;aim.calT=null;$("cale").hidden=true}
+function reperes(){ // astres faciles à reconnaître, ni trop bas ni trop près du zénith ; jamais le Soleil
+  const t=Date.now(),sa=sunAlt(t,mat(t)),ok=(o,a=8,b=72)=>{const h=cible(o).alt;return h>a&&h<b},il=b=>A.Illumination(b,new Date(t)),L=[];
+  if(sa<8&&il("Moon").phase_fraction>.04)L.push(BODIES.find(b=>b.b=="Moon"));
+  if(sa<-5)for(const b of["Venus","Jupiter","Saturn","Mars"])if(il(b).mag<1.3)L.push(BODIES.find(x=>x.b==b));
+  const R=L.filter(o=>ok(o));if(sa<-8){const P=stars.filter(s=>s.name&&s.mag<1.7||/^Étoile polaire|^Polaris/.test(s.name||"")).filter(s=>ok(s,14));R.push(...P.filter(s=>/olai|olar/.test(s.name)),...P.filter(s=>!/olai|olar/.test(s.name)))}
+  return R.slice(0,6)}
+function drawCale(){
+  const e=$("cale"),o=aim.calT;e.hidden=false;
+  const x='<button type="button" data-x="1" aria-label="Fermer">×</button>';
+  if(o){e.innerHTML=`${x}<h3 tabindex="-1">Vise ${o.name}</h3><p>Place le téléphone pile devant, comme pour ${o.b=="Moon"?"la cacher":"cacher l'astre"}, puis valide.</p><p class="err" role="alert"></p><div class="rep6"><button type="button" class="goeye plein" data-ok="1">Valider</button><button type="button" class="goeye doux" data-autre="1">Autre astre</button></div>`}
+  else{const L=reperes();e.innerHTML=`${x}<h3 tabindex="-1">Caler la carte</h3><p>${L.length?"Choisis un astre que tu vois en vrai.":"Aucun astre assez brillant pour l'instant. Tu peux faire glisser la carte à la main."}</p><div class="rep6">${L.map((o,i)=>`<button type="button" class="goeye" data-i="${i}">${o.name}</button>`).join("")}</div>${aim.cale?'<button type="button" class="goeye doux" data-zero="1">Revenir à la boussole</button>':""}`;e.L=L}
+  e.querySelector("h3").focus({preventScroll:true});
+}
+$("caler").onclick=()=>{if(!aim.on||!aim.live)return;sel=null;aim.cal=1;aim.calT=null;aim.now=1;T=0;aim.peint=0;drawCale()};
+$("cale").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.x){finCale();$("caler").focus({preventScroll:true})}else if(d.i){aim.calT=$("cale").L[d.i];drawCale()}else if(d.autre){aim.calT=null;drawCale()}
+  else if(d.zero){aim.yaw=0;aim.cale=0;save("cale",null);finCale();calBtn();note("Retour à la boussole du téléphone.")}
+  else if(d.ok){const o=aim.calT,h=cible(o),f=aim.m[2],alt=Math.asin(Math.max(-1,Math.min(1,f[2])))/RAD,D=wrap(h.az-Math.atan2(f[0],f[1])/RAD-aim.yaw);
+    if(Math.abs(alt-h.alt)>12){$("cale").querySelector(".err").textContent=`Tu vises trop ${alt<h.alt?"bas":"haut"} : ${o.name} est à ${Math.round(h.alt)}° de haut. Vérifie que c'est le bon astre.`;return}
+    aim.yaw+=D;aim.tip=0;aim.trouble=0;garde();finCale();try{navigator.vibrate?.(35)}catch{}
+    const q=Math.round(Math.abs(D));note(q?`Carte calée sur ${o.name}, corrigée de ${q}°.`:`Carte calée sur ${o.name} : elle était déjà juste.`);if(voix)dire(`Carte calée sur ${o.name}.`)}};
 const EVTS=["deviceorientationabsolute","deviceorientation"];
 let perms=null,aimWait=0;window.claude?.use?.("permissions").then(p=>perms=p,()=>{});
 function aimStop(msg){
   clearTimeout(aimWait);veille(0);const was=aim.on;aim.want=aim.on=0;VX?.cancel();EVTS.forEach(n=>removeEventListener(n,onOrient));
-  document.body.classList.remove("aiming");$("aimBtn").textContent="Viser le ciel";$("aimBtn").setAttribute("aria-pressed",false);
+  finCale();document.body.classList.remove("aiming");$("aimBtn").textContent="Viser le ciel";$("aimBtn").setAttribute("aria-pressed",false);
   hud(msg||"");if(msg)aimWait=setTimeout(()=>{if(!aim.want)hud("")},9000);if(was){setT(T);render()}
 }
 const NOSENSOR=window.WEB?"Capteurs inaccessibles. Vérifie que tu es sur un téléphone ou une tablette et que l'accès aux mouvements est autorisé pour ce site.":"Capteurs inaccessibles ici. Ouvre le lien dans Safari ou Chrome (pas dans l'appli Claude) et accepte l'accès aux mouvements.";
@@ -525,11 +558,11 @@ async function aimStart(){
     for(const E of[D,window.DeviceMotionEvent])if(E?.requestPermission&&await E.requestPermission()!="granted")return aimStop("Accès aux mouvements refusé. Pour l'activer, autorise-le puis touche de nouveau « Viser le ciel ».");
   }catch{return aimStop(NOSENSOR)}
   if(!aim.want)return;
-  Object.assign(aim,{live:0,abs:0,rel:0,t:null,head:null,sure:0,yaw:0,z:1,tip:1,now:1,hit:0,dec:window.declinaison?.(place.lat,place.lon)||0});veille(1);
+  Object.assign(aim,{live:0,abs:0,rel:0,t:null,head:null,sure:0,yaw:0,z:1,tip:1,now:1,hit:0,cale:0,cal:0,calT:null,repris:0,trouble:0,gyro:null,ecart:null,saut:0,note:null,dec:window.declinaison?.(place.lat,place.lon)||0});veille(1);
   EVTS.forEach(n=>addEventListener(n,onOrient));
   aimWait=setTimeout(()=>{if(!aim.live)aimStop(NOSENSOR)},2500);
   const d=nightDate(Date.now());if(d!=date)setNight(d);T=0;
-  aim.on=1;document.body.classList.add("aiming");$("aimBtn").textContent="Arrêter";$("aimBtn").setAttribute("aria-pressed",true);
+  aim.on=1;finCale();calBtn();document.body.classList.add("aiming");$("aimBtn").textContent="Arrêter";$("aimBtn").setAttribute("aria-pressed",true);
   aimLoop();
 }
 $("aimBtn").onclick=()=>{if(aim.want)return aimStop();if(voix){gd.sel=0;gd.last=null;dire("Lève l'appareil vers le ciel.")}aimStart()};
