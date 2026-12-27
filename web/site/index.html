@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ciel ouvert</title>
+<meta name="description" content="Le ciel de ce soir : planètes, Lune, objets à pointer, carte qui suit le téléphone, agenda et quiz.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Ciel ouvert">
+<meta property="og:description" content="Le ciel de ce soir, depuis chez toi.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ciel ouvert">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050f17">
+<link rel="stylesheet" href="web.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="ouv" aria-hidden="true"></div>
+<header>
+  <b class="brand">Ciel ouvert</b>
+  <button id="placeBtn" type="button" aria-haspopup="dialog"></button>
+  <button id="redBtn" type="button" aria-pressed="false" title="Vision nocturne : tout passe en rouge">Rouge</button>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#soir"><svg viewBox="0 0 24 24"><path d="M19 15A8 8 0 1 1 10 4a6.500 6.500 0 0 0 9 11z"/></svg>Ce soir</a>
+  <a href="#carte"><svg viewBox="0 0 24 24"><path d="M4 17 9 7l6 4 5-6M9 7l1 12"/><circle cx="4" cy="17" r="1.600"/><circle cx="9" cy="7" r="1.600"/><circle cx="15" cy="11" r="1.600"/><circle cx="20" cy="5" r="1.600"/><circle cx="10" cy="19" r="1.600"/></svg>Carte</a>
+  <a href="#oculaire"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2.500"/><path d="M5.500 15.500 18.500 8.500"/></svg>Oculaire</a>
+  <a href="#agenda"><svg viewBox="0 0 24 24"><circle cx="10" cy="13" r="6"/><path d="M14 8.500a6 6 0 0 1 0 9M17 3v4M15 5h4"/></svg>Agenda</a>
+  <a href="#quiz"><svg viewBox="0 0 24 24"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.100-1.500 2.300"/><circle cx="12" cy="18" r=".6"/></svg>Quiz</a>
+</nav>
+
+<main>
+  <section id="v-soir" hidden>
+    <div class="scene">
+      <canvas id="scene" aria-label="Le ciel vu depuis chez toi à l'heure choisie. Glisser à gauche ou à droite pour tourner la tête, toucher une planète pour la voir à l'oculaire."></canvas>
+      <div id="scin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="nues" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+      <div id="loin" aria-hidden="true"><canvas></canvas></div><canvas id="pres" aria-hidden="true"></canvas>
+      <div id="car" aria-hidden="true"><b>Nord</b><b>NE</b><b>Est</b><b>SE</b><b>Sud</b><b>SO</b><b>Ouest</b><b>NO</b></div>
+      <canvas id="obs" aria-hidden="true"></canvas><canvas id="chute" aria-hidden="true"></canvas>
+      <button id="pouls" type="button" hidden></button>
+      <button id="obsB" type="button" aria-label="Faire partir l'observateur"></button>
+      <i class="meteor" aria-hidden="true"></i>
+      <div class="over">
+        <div class="dates">
+          <button id="prev" type="button" aria-label="Nuit précédente">‹</button>
+          <label for="date" id="dateLbl"></label><input id="date" type="date" aria-label="Choisir une nuit">
+          <button id="next" type="button" aria-label="Nuit suivante">›</button>
+          <button id="tonight" type="button">Cette nuit</button>
+        </div>
+        <button id="hello" class="hello" type="button" aria-haspopup="dialog" title="Changer de profil"><span id="helloT"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <h1 id="head"></h1>
+        <button id="cielB" class="temps" type="button" title="Voir la météo de la nuit" hidden></button>
+        <button id="evNow" class="evnow" type="button" hidden></button>
+      </div>
+      <div class="deck">
+        <div class="row"><b id="sceneT" class="clock"></b><span class="duo"><button id="vide" class="playb" type="button" aria-pressed="false" aria-label="Masquer les textes" title="Masquer ou afficher les textes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12C5 7.500 8.300 5.500 12 5.500S19 7.500 21.500 12C19 16.500 15.700 18.500 12 18.500S5 16.500 2.500 12Z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4.500 4.500l15 15"/></svg></button><button id="son" class="playb" type="button" aria-pressed="false" aria-label="Activer les sons" title="Activer ou couper les sons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path class="ondes" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="muet" d="m16 9.500 5 5m0-5-5 5"/></svg></button><button id="play1" class="playb" type="button" aria-pressed="false">Accélérer</button></span></div>
+        <input id="t1" class="time" type="range" step="300000" aria-label="Heure de la nuit">
+      </div>
+    </div>
+    <div class="wrap">
+      <p id="read" class="read"></p>
+      <div id="meteo" hidden></div>
+      <p id="sub" class="lead"></p>
+      <h2>Ton programme</h2>
+      <div class="seg" id="inst" role="group" aria-label="Instrument"></div>
+      <details class="opt" id="opts"><summary><span id="optS"></span><i></i></summary>
+        <span class="lbl">Ton ciel</span><div class="seg" id="skyq" role="group" aria-label="Qualité du ciel"></div>
+        <span class="lbl">Durée de la séance</span><div class="seg" id="span" role="group" aria-label="Durée"></div></details>
+      <p id="instNote" class="note"></p>
+      <div id="targets" class="targets"></div>
+      <button id="moreT" class="wide" type="button" hidden></button>
+      <div id="must"></div>
+      <h2>La nuit heure par heure</h2>
+      <div class="chart"><svg id="chart" role="img" aria-label="Hauteur de la Lune et des planètes au fil de la nuit"></svg></div>
+      <div class="two">
+        <div><h2 id="moonName"></h2><div class="moon"><svg id="moon" viewBox="-52 -52 104 104" role="img" aria-label="Phase de la Lune"></svg><dl id="moonDl"></dl></div></div>
+        <div><h2>Repères de la nuit</h2><dl id="nightDl"></dl></div>
+      </div>
+      <h2 id="reliefT">Relief lunaire à observer</h2>
+      <p id="reliefP" class="note"></p>
+      <div id="relief" class="relief"></div>
+      <h2>Les nuits du mois</h2>
+      <p id="monthN" class="note"></p>
+      <div id="month" class="month" tabindex="0" role="group" aria-label="Trente prochaines nuits"></div>
+      <h2>Planètes</h2>
+      <div id="planets" class="planets"></div>
+      <div id="garde" hidden><img src="icones/icone-192.png" alt="" width="72" height="72"><div><h2>Garde-la sous la main</h2><p id="gardeP"></p><button id="gardeB" type="button" class="go" hidden>Installer</button></div></div>
+    </div>
+  </section>
+
+  <section id="v-carte" hidden>
+    <div class="map"><canvas id="sky" tabindex="0" aria-label="Carte du ciel. Glisser pour déplacer, pincer pour zoomer, toucher un astre pour l'identifier."></canvas>
+      <button id="aimBtn" type="button" class="go" aria-pressed="false">Viser le ciel</button>
+      <div id="hud" class="hud" role="status" hidden><b id="hudA"></b><span id="hudB"></span></div>
+      <div class="zoom"><button id="voix" type="button" aria-pressed="false" hidden>Voix</button><button id="zin" type="button" aria-label="Zoomer">+</button><button id="zout" type="button" aria-label="Dézoomer">−</button><button id="z0" type="button" aria-label="Voir tout le ciel">Tout</button></div>
+      <div id="info" class="info" hidden></div>
+    </div>
+    <div class="tools">
+      <div class="row"><output id="mapT" class="clock" for="t2"></output><button id="play" class="playb" type="button" aria-pressed="false">Accélérer</button></div>
+      <input id="t2" class="time" type="range" step="300000" aria-label="Heure de la carte">
+      <div class="row find"><input id="find" type="search" list="objs" placeholder="Chercher…" aria-label="Chercher un astre" autocomplete="off"><datalist id="objs"></datalist><div class="seg" id="face" role="group" aria-label="Direction regardée"></div></div>
+      <div id="layers" class="chips" role="group" aria-label="Calques"></div>
+      <p id="findMsg" class="note" role="status"></p>
+    </div>
+  </section>
+
+  <section id="v-oculaire" hidden><div class="wrap">
+    <div class="ocu">
+      <div class="oeil"><svg id="eye" viewBox="-172 -172 344 344" role="img" aria-label="Vue simulée à l'oculaire"></svg><button id="loupe" type="button" aria-pressed="false" aria-label="Voir à la loupe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5M7.500 10.500h6"/><path class="pl" d="M10.500 7.500v6"/></svg></button></div>
+      <div>
+        <div class="pick"><h1 id="eyeH"></h1><select id="target" aria-label="Choisir ce que tu vises"></select></div>
+        <div id="eyeP" class="facts"></div>
+        <div class="row"><b id="eyeT" class="clock"></b></div>
+        <input id="t3" class="time" type="range" step="300000" aria-label="Heure de l'observation">
+        <div class="seg" id="kit" role="group" aria-label="Instrument simulé"></div>
+        <div id="eyesBox"><span class="lbl">Oculaire, en mm</span><div class="seg" id="eyes" role="group" aria-label="Oculaires courants"></div></div>
+        <p id="eyeN" class="note"></p>
+        <details class="opt" id="gear"><summary><span id="gearS"></span><i></i></summary><div class="fields"><label>Diamètre (mm)<input id="gd" type="number" inputmode="numeric" min="30" max="1000"></label><label>Focale (mm)<input id="gf" type="number" inputmode="numeric" min="100" max="10000"></label><label>Oculaire (mm)<input id="ge" type="number" inputmode="decimal" min="2" max="60" step="any"></label></div>
+        <span class="lbl">Monture</span><div class="seg" id="mount" role="group" aria-label="Type de monture"></div>
+        <span class="lbl">Image vue comme dans</span><div class="seg" id="flip" role="group" aria-label="Orientation de l'image"></div></details>
+      </div>
+    </div>
+    <div id="close"></div>
+  </div></section>
+
+  <section id="v-agenda" hidden>
+    <div class="hero"><div class="wrap two"><div id="hero"></div><div id="heroPic"></div></div></div>
+    <div class="wrap"><div class="chips line" id="evf" role="group" aria-label="Type d'événement"></div><div id="events"></div><button id="evPlus" class="wide" type="button" hidden></button></div>
+  </section>
+
+  <section id="v-quiz" hidden><div class="wrap" id="quiz"></div></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <form id="placeForm">
+    <h2 id="dlgT">Lieu d'observation</h2>
+    <div id="gpsBox" hidden><button type="button" id="gps" class="go">Me localiser</button><p id="gpsMsg" class="note" role="status"></p></div>
+    <input id="city" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off">
+    <div id="cities"></div>
+    <details class="opt"><summary><span>Ville absente ?</span><i data-o="Coordonnées"></i></summary>
+    <p class="note">Prends la ville la plus proche, ou entre tes coordonnées. L'heure sera alors celle de ton appareil.</p>
+    <div class="row"><label>Latitude <input id="lat" inputmode="text" placeholder="48,85"></label><label>Longitude <input id="lon" inputmode="text" placeholder="2,35"></label></div>
+    <p id="placeErr" class="err" role="alert"></p>
+    <button class="go">Utiliser ces coordonnées</button></details>
+    <label id="mtoBox" class="chk" hidden><input type="checkbox" id="mtoC"><span>Météo des nuages<small>Envoie la position arrondie à une dizaine de km au service Open-Meteo.</small></span></label>
+    <button type="button" id="dlgX" class="wide">Fermer</button>
+  </form>
+</dialog>
+<dialog id="who" aria-labelledby="whoT">
+  <form id="whoF">
+    <h2 id="whoT" tabindex="-1" autofocus>Qui observe ?</h2>
+    <div id="whoL"></div>
+    <details class="opt" id="whoM"><summary><span>Ajouter ou modifier</span><i data-o="Ouvrir"></i></summary>
+      <label for="whoA">Nouveau profil</label><div class="row"><input id="whoA" placeholder="Prénom" maxlength="20" autocomplete="off"><button class="go">Ajouter</button></div>
+      <label for="whoN">Prénom du profil actif</label><div class="row"><input id="whoN" maxlength="20" autocomplete="off"><button type="button" id="whoR">Renommer</button></div>
+      <button type="button" id="whoD" class="wide"></button>
+      <p id="whoE" class="note" role="status"></p></details>
+    <p class="note">Chaque profil garde ses réglages, son instrument et sa progression au quiz, sur cet appareil.</p>
+    <button type="button" id="whoV" class="wide" hidden>Revoir le mot de Noël</button>
+    <button type="button" id="whoX" class="wide">Fermer</button>
+  </form>
+</dialog>
+<dialog id="rap" aria-labelledby="rapT">
+  <form method="dialog">
+    <h2 id="rapT" tabindex="-1" autofocus></h2>
+    <p id="rapP"></p>
+    <span class="lbl">Me prévenir</span><div class="seg" id="rapS" role="group" aria-label="Quand prévenir"></div>
+    <button type="button" id="rapB" class="go wide">Ajouter à mon agenda</button>
+    <a id="rapG" class="wide" target="_blank" rel="noopener">Google Agenda</a>
+    <p class="note">Google Agenda utilise tes propres réglages de rappel.</p>
+    <p id="rapM" class="note" role="status"></p>
+    <button type="button" id="rapX" class="wide">Fermer</button>
+  </form>
+</dialog>
+<div id="red" hidden></div>
+
+<div id="toast" role="status" hidden></div>
+<script src="web.js"></script>
+<script src="astronomy.js"></script>
+<script src="catalog.js"></script>
+<script src="fields.js"></script>
+<script src="moon.js"></script>
+<script src="notes.js"></script>
+<script src="quiz.js"></script>
+<script src="nord.js"></script>
+<script src="sons.js"></script>
+<script src="noel.js"></script>
+<script src="paysage.js"></script>
+<script src="bonhomme.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

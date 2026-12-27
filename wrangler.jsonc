@@ -1,0 +1,7 @@
+{
+  // Doit porter exactement le nom du projet dans Cloudflare.
+  "name": "acielouvert",
+  "compatibility_date": "2026-12-01",
+  // Site prêt à servir, produit par : python3 web/fabrique.py
+  "assets": { "directory": "./web/site" }
+}

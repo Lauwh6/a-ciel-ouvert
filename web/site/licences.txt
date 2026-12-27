@@ -1,0 +1,9 @@
+CIEL OUVERT : composants et données utilisés
+
+Astronomy Engine (astronomy.js), Copyright (c) 2019-2023 Don Cross, licence MIT : texte complet en tête du fichier.
+Données d'étoiles, de constellations et de la Voie lactée (catalog.js, fields.js), d3-celestial, Copyright (c) 2015 Olaf Frohn, licence BSD 3 clauses : texte complet en tête des fichiers.
+Image et relief de la Lune (moon.js) : NASA's Scientific Visualization Studio, CGI Moon Kit, https://svs.gsfc.nasa.gov/4720 (domaine public).
+Champ magnétique terrestre (nord.js) : World Magnetic Model 2025, NOAA/NCEI et British Geological Survey (domaine public). Coefficients repris du paquet geomagnetism, licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0
+Police Alegreya Sans, Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans), licence SIL Open Font License 1.1 : https://openfontlicense.org
+Police Josefin Sans, Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), licence SIL Open Font License 1.1 : https://openfontlicense.org
+Prévisions de nuages : Open-Meteo, https://open-meteo.com, données sous licence CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/

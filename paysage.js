@@ -1,0 +1,50 @@
+// Le paysage de l'accueil, en calques séparés du ciel : relief, sol, nuages prévus, neige ou pluie.
+// Chaque calque bouge seul quand on incline le téléphone, sans rien redessiner.
+window.Paysage=(()=>{
+const M=16,b1=v=>Math.max(0,Math.min(1,v)),mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k)),rgb=(a,o=1)=>`rgba(${a},${o})`;
+const ht=(n,s=7)=>{const x=Math.sin(n*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
+const taille=(cv,W,H,d)=>{const w=Math.round(W*d),h=Math.round(H*d);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}const c=cv.getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.setTransform(d,0,0,d,M*d,0);return c};
+// fenêtres au loin : [position, hauteur dans le vallon, heure où l'on éteint]
+const FEUX=[[.07,.5,23.2],[.095,.35,25.6],[.13,.62,22.6],[.21,.4,24.4],[.225,.55,29],[.34,.7,23.6],[.37,.45,25],[.39,.6,22.2],[.5,.5,24.8],[.15,.42,30],[.28,.66,23],[.44,.4,30]];
+// Le relief lointain fait le tour de l'horizon : un motif raccordable, qui glisse quand on tourne la tête sans être redessiné.
+let cle="",cleS="";const HR=194;
+function relief(cv,o){const{W,hy,S,az,day,lx,ll,neige,feux,h,peaks,d}=o,tour=S*Math.PI,T=tour/Math.max(1,Math.round(tour/(W+2*M))),off=((az*Math.PI/180*S/2)%T+T)%T,L=Math.ceil(W+2*M+T),y0=hy-100,loin=Math.abs(lx-W/2)>W*1.5,lm=loin?0:ll,lu=lx+M+off;
+  cv.style.transform=`translate3d(${-off.toFixed(2)}px,0,0)`;const k=[W,hy,S|0,day.toFixed(2),lm>.03?Math.round(lu/14):"",ll.toFixed(2),neige,feux,feux?Math.floor(h*4):"",d].join();if(k==cle)return;cle=k;cv.style.cssText=`left:${-M}px;top:${y0}px;width:${L}px;height:${HR}px;transform:${cv.style.transform}`;
+  const w=Math.round(L*d),hh=Math.round(HR*d);if(cv.width!=w||cv.height!=hh){cv.width=w;cv.height=hh}const c=cv.getContext("2d"),pose=(x=0,y=0)=>c.setTransform(d,0,0,d,x*d,(y-y0)*d);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,hh);pose();const bas=y0+HR,lum=b1(day*.9+ll*.42);
+  const plan=(a,base,amp,sombre,jour,f,nv)=>{const n=a.length-1,N=Math.ceil(L/T)*n,X=i=>i/n*T,V=i=>a[((i%n)+n)%n],Y=i=>base-V(i)*amp,yu=u=>{const q=u/T*n,i=Math.floor(q),t=q-i;return Y(i)+(Y(i+1)-Y(i))*t},g=c.createLinearGradient(0,base-amp,0,base+20),col=mix(sombre,jour,day),cl=mix(col,[150,190,196],ll*f*.4);g.addColorStop(0,rgb(cl));g.addColorStop(1,rgb(col));
+    const trace=()=>{c.beginPath();c.moveTo(0,bas);for(let i=0;i<=N;i++)c.lineTo(X(i),Y(i));c.lineTo(X(N),bas);c.closePath()};trace();c.fillStyle=g;c.fill();
+    if(nv){c.save();trace();c.clip();const top=Math.max(...a),lim=top-(top-Math.min(...a))*(.34+.4*nv);c.beginPath();c.moveTo(0,y0);c.lineTo(X(N),y0);for(let j=N*4;j>=0;j--){const i=Math.floor(j/4),t=j/4-i,v=V(i)+(V(i+1)-V(i))*t,y=base-v*amp,ep=Math.max(0,v-lim)*amp*(.62+.75*ht(j%(n*4),3))+(v>lim?1.2:-3);c.lineTo(X(j/4),y+ep)}c.closePath();c.fillStyle=rgb(mix([92,128,140],[232,242,244],lum),.34+.5*lum);c.fill();c.restore()}
+    // clair de Lune : une nappe douce qui descend des crêtes, plus vive sur les pentes tournées vers elle
+    if(lm>.03&&day<.8){const p=34*f+8,q=c.createLinearGradient(0,0,0,p);q.addColorStop(0,"rgba(200,230,234,1)");q.addColorStop(.35,"rgba(190,222,228,.42)");q.addColorStop(1,"rgba(180,214,222,0)");c.fillStyle=q;for(let u=0;u<L;u+=2){const e=(u-lu)/(W*.7),pente=(yu(u+22)-yu(u-22))/44,face=b1(.62+Math.sign(u-lu)*pente*-1.5*Math.min(1,Math.abs(u-lu)/60)),v=.62*lm*f*(1-day)*Math.exp(-e*e)*face;if(v<.012)continue;pose(u,yu(u));c.globalAlpha=v;c.fillRect(0,0,2,p)}c.globalAlpha=1;pose()}
+    const v=lm*f*.7*(1-day);if(v>.02){const q=c.createLinearGradient(lu-W*.7,0,lu+W*.7,0);q.addColorStop(0,"rgba(214,238,240,0)");q.addColorStop(.5,`rgba(222,242,244,${v})`);q.addColorStop(1,"rgba(214,238,240,0)");c.strokeStyle=q;c.lineWidth=1;c.lineJoin="round";c.beginPath();for(let i=0;i<=N;i++)c[i?"lineTo":"moveTo"](X(i),Y(i)+.3);c.stroke()}};
+  plan(peaks[0],hy+26,Math.min(76,W*.13),[17,51,64],[92,112,126],1,neige);
+  plan(peaks[1],hy+42,54,[11,37,48],[52,78,92],.7,Math.max(0,neige-.6));
+  const m=c.createLinearGradient(0,hy-10,0,hy+84);m.addColorStop(0,"rgba(120,170,176,0)");m.addColorStop(1,"rgba(120,170,176,0)");m.addColorStop(.58,`rgba(140,186,192,${.12+day*.2+ll*.12})`);c.fillStyle=m;c.fillRect(0,hy-10,L,94);
+  // le village : plus il y a de lumières, moins le ciel est noir
+  if(day<.75)for(let r=0;r*T<L;r++)for(const[x,y,fin]of FEUX.slice(0,feux)){if(h>fin)continue;const px=(r+x*1.6%1)*T,py=hy+30+y*22,g=c.createRadialGradient(px,py,0,px,py,10),v=1-day;g.addColorStop(0,`rgba(255,196,120,${.5*v})`);g.addColorStop(.3,`rgba(255,184,104,${.17*v})`);g.addColorStop(1,"rgba(255,170,90,0)");c.fillStyle=g;c.fillRect(px-10,py-10,20,20);c.fillStyle=`rgba(255,226,176,${.95*v})`;c.beginPath();c.arc(px,py,.95,0,7);c.fill()}}
+function sol(cv,o){const{W,H,hy,day,ll,lx,blanc,a,d}=o,k=[W,H,hy,day.toFixed(2),ll.toFixed(2),ll>.03?Math.round(lx/12):"",blanc,d].join();if(k==cleS)return;cleS=k;const c=taille(cv,W+2*M,H+12,d),L=W+2*M,n=a.length-1,base=hy+78,amp=38,X=i=>i/n*L-M,Y=i=>base-a[i]*amp;
+  const bord=dy=>{c.moveTo(-M,Y(0)+dy);for(let i=1;i<=n;i++)c.quadraticCurveTo((i-.5)/n*L-M,Y(i-1)+dy,X(i),Y(i)+dy)};
+  c.beginPath();bord(0);c.lineTo(L,H+12);c.lineTo(-M,H+12);c.closePath();c.fillStyle="#06151d";c.fill();
+  const lum=Math.max(b1(day*.8+ll*.55),.42*blanc);c.save();c.clip();
+  if(blanc){const g=c.createLinearGradient(0,hy+36,0,hy+36+46*blanc+14),t=mix([74,110,124],[224,238,242],lum);g.addColorStop(0,rgb(t,(.3+.55*lum)*Math.min(1,blanc+.25)));g.addColorStop(1,rgb(t,0));c.fillStyle=g;c.fillRect(-M,hy+30,L,90);
+    for(let i=0;i<W/7;i++){const x=ht(i,1)*W,y=hy+46+ht(i,2)*24;c.fillStyle=`rgba(232,246,250,${(.12+.5*ht(i,5)*lum)*blanc})`;c.fillRect(x,y,1.1,1.1)}}
+  if(ll>.03){c.translate(0,hy+34);c.scale(1,.16);const g=c.createRadialGradient(lx,0,0,lx,0,W*.6);g.addColorStop(0,`rgba(150,196,204,${.2*ll*(1-day)})`);g.addColorStop(1,"rgba(150,196,204,0)");c.fillStyle=g;c.fillRect(-M,-W,L,2*W)}
+  c.restore();c.beginPath();bord(.5);const g=c.createLinearGradient(lx-W*.7,0,lx+W*.7,0),v=.1+.5*ll*(1-day)+.3*blanc*lum;g.addColorStop(0,`rgba(190,222,226,${.05+.2*blanc*lum})`);g.addColorStop(.5,`rgba(214,238,240,${v})`);g.addColorStop(1,`rgba(190,222,226,${.05+.2*blanc*lum})`);c.strokeStyle=g;c.lineWidth=1.1;c.stroke();}
+// nuages : un bruit raccordable, seuillé selon la couverture prévue
+const TW=512,TH=256;let champ=null;
+function bruit(){if(champ)return champ;champ=[1,2].map(s=>{const f=new Float32Array(TW*TH),oct=s==1?[[4,3,.5],[8,6,.26],[16,12,.14],[32,24,.07],[64,48,.03]]:[[2,8,.42],[4,18,.3],[8,40,.18],[16,64,.1]];let mi=9,ma=-9;for(const[gx,gy,p]of oct)for(let y=0;y<TH;y++){const v=y/TH*gy,j=Math.floor(v),t=v-j,ty=t*t*(3-2*t);for(let x=0;x<TW;x++){const u=x/TW*gx,i=Math.floor(u),q=u-i,tx=q*q*(3-2*q),N=(a,b)=>ht((a%gx)*57+b*131+gx*7,s+gx);f[y*TW+x]+=p*((N(i,j)*(1-tx)+N(i+1,j)*tx)*(1-ty)+(N(i,j+1)*(1-tx)+N(i+1,j+1)*tx)*ty)}}for(const v of f){if(v<mi)mi=v;if(v>ma)ma=v}for(let i=0;i<f.length;i++)f[i]=(f[i]-mi)/(ma-mi);return f});return champ}
+function nuage(cv,s,couv,teinte){const k=[s,couv,teinte].join();if(cv.dataset.k==k)return;cv.dataset.k=k;const f=bruit()[s-1];cv.width=2*TW;cv.height=TH;const c=cv.getContext("2d"),I=c.createImageData(TW,TH),q=I.data,seuil=.82-couv*.74,larg=s==1?.3:.5;for(let i=0;i<f.length;i++){const v=b1((f[i]-seuil)/larg),y=(i/TW|0)/TH,bd=b1(Math.min(y/.3,(1-y)/.22)),e=v*v*(3-2*v)*bd*bd*(3-2*bd),cl=.72+.4*b1(1-(f[i]-seuil)*1.3);q[i*4]=teinte[0]*cl;q[i*4+1]=teinte[1]*cl;q[i*4+2]=teinte[2]*cl;q[i*4+3]=e*255}c.putImageData(I,0,0);c.drawImage(cv,0,0,TW,TH,TW,0,TW,TH)}
+let azN=null;
+function nuages(el,o){const{bas,haut,vent,day,ll,ville,W}=o,[a,b]=el.children;if(!(bas>.04||haut>.04)){el.style.opacity=0;return}
+  let t=mix([58,88,98],[186,204,206],b1(ll*.8));t=mix(t,[168,176,182],day);if(ville)t=mix(t,[176,150,126],.22*ville*(1-day));const r=v=>Math.round(v*10)/10,tq=t.map(v=>Math.round(v/8)*8),L=Math.max(W*1.5,1000);
+  nuage(a,1,r(bas),tq);nuage(b,2,r(haut),tq);for(const e of[a,b])e.style.width=2*L+"px";a.style.opacity=bas>.04?.3+.16*bas:0;b.style.opacity=haut>.04?.2+.2*haut:0;const v=Math.max(4,vent||8),dur=[Math.round(2600/v)+60,Math.round(4200/v)+120];
+  // les nuages tournent avec le ciel : on avance leur défilement d'autant
+  const dx=azN==null?0:-(((o.az-azN+540)%360+360)%360-180)*Math.PI/180*o.S/2;azN=o.az;[a,b].forEach((e,i)=>{const t=dur[i]+"s";if(e.style.animationDuration!=t)e.style.animationDuration=t;if(dx)for(const n of e.getAnimations?.()||[])if(n.animationName=="derive"){const D=dur[i]*1e3;n.currentTime=(((+n.currentTime+dx/L*D)%D)+D)%D}});el.style.opacity=1}
+// neige ou pluie, seulement quand elle est annoncée à l'heure affichée
+let P=[],qui="",raf=0,cvP=null,av=0,vent=0,actif=()=>false;
+function chute(cv,type,force,v,ok){cvP=cv;vent=v;actif=ok;const n=type?Math.round((type=="neige"?70:90)*b1(.35+force)):0;if(qui!=type){qui=type;P=[]}while(P.length<n)P.push([Math.random(),Math.random(),.4+Math.random()*.6,Math.random()*7]);P.length=n;cv.style.opacity=n?1:0;if(n&&!raf){av=performance.now();raf=requestAnimationFrame(tombe)}}
+function tombe(n){raf=0;if(!P.length||!actif())return;const s=Math.min(.05,(n-av)/1000);av=n;const d=Math.min(2,devicePixelRatio||1),W=cvP.clientWidth,H=cvP.clientHeight,w=Math.round(W*d),h=Math.round(H*d);if(cvP.width!=w||cvP.height!=h){cvP.width=w;cvP.height=h}const c=cvP.getContext("2d");c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+  if(qui=="neige"){c.fillStyle="#eaf4f6";for(const q of P){q[1]+=s*.075*q[2];q[0]+=s*(.012*Math.sin(n/1400+q[3])+vent/2600*q[2]);if(q[1]>1){q[1]=-.02;q[0]=Math.random()}if(q[0]>1.02)q[0]=-.02;c.globalAlpha=.25+.5*q[2];c.beginPath();c.arc(q[0]*W,q[1]*H,.7+1.5*q[2],0,7);c.fill()}}
+  else{c.strokeStyle="#b9d6da";c.lineWidth=1;c.globalAlpha=.24;c.beginPath();for(const q of P){q[1]+=s*1.25*q[2];if(q[1]>1){q[1]=-.05;q[0]=Math.random()*1.1-.05}const l=16*q[2],x=q[0]*W,y=q[1]*H;c.moveTo(x,y);c.lineTo(x+vent/14*q[2],y+l)}c.stroke()}
+  c.globalAlpha=1;raf=requestAnimationFrame(tombe)}
+return{relief,sol,nuages,chute,reveil(){if(P.length&&!raf&&actif()){av=performance.now();raf=requestAnimationFrame(tombe)}},M}})();
